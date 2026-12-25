@@ -1,0 +1,10 @@
+date,tool_id,downtime_hours,note
+2026-03-02,DEP-02,3.5,Pump noise
+2026-03-02,ETC-01,1.0,Door sensor fault
+2026-03-03,LIT-03,two,Lamp replaced
+2026-03-03,DEP-02,2.0,Leak check
+2026-03-04,ETC-01,,Filter change
+2026-03-05,INS-01,0.5,Calibration
+2026-03-05,LIT-03,4.0,Stage alignment
+2026-03-06,DEP-02,-1,Entry error
+2026-03-06,ETC-01,2.5,RF generator trip

@@ -1,0 +1,31 @@
+id,request,label
+1,I smell smoke near the vacuum pump,safety
+2,Gas alarm sounding at ETC-01,safety
+3,Order gloves size L,supplies
+4,Error code E17 on INS-01,software
+5,Cooling block feels hot on ETC-02,temperature
+6,Small fire in the trash bin by the tool,safety
+7,DEP-03 pump sounds rough today,vacuum
+8,We are out of face shields,supplies
+9,Leak of cooling water onto a power cable,safety
+10,Sparks when the heater switches on,safety
+11,Gauge shows high pressure on the load lock,vacuum
+12,Heater fault on DEP-03,temperature
+13,Cannot log in to LIT-03,software
+14,Furnace takes too long to heat,temperature
+15,Chiller alarm: water temperature high,temperature
+16,Tool computer screen will not wake up,software
+17,Software crashes when saving a file,software
+18,Order more wafer boxes,supplies
+19,Temperature too low in zone 1,temperature
+20,Pressure does not stabilize on ETC-02,vacuum
+21,Spare pump filter needed,supplies
+22,Vacuum level poor after the chamber was opened,vacuum
+23,Please restock wipes,supplies
+24,Pump exhaust line rattles,vacuum
+25,Recipe list is empty after restart,software
+26,No leak found but the pump is still loud,vacuum
+27,The recipe steps on the screen are out of order,software
+28,Cable sheath is torn open near the door,safety
+29,Tool keeps restarting by itself,software
+30,We have run low on wafer boxes,supplies

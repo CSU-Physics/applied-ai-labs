@@ -1,0 +1,4 @@
+date,tool_id,downtime_hours,note
+2026-03-02,DEP-02,3.5,Pump noise
+2026-03-02,ETC-01,1.0,Door sensor fault
+2026-03-05,INS-01,0.5,Calibration

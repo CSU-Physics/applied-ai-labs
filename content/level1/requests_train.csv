@@ -1,0 +1,51 @@
+id,request,label
+1,Data file was not saved after the run,software
+2,Only one box of wipes left,supplies
+3,Cooling fan stopped on INS-01,temperature
+4,We are out of wafer tweezers,supplies
+5,Heater on DEP-02 does not reach setpoint,temperature
+6,Exposed wire is sparking on INS-01,safety
+7,Temperature swings of 15 degrees on DEP-02,temperature
+8,Heater zone 2 is slow to warm up,temperature
+9,Error message when exporting measurements,software
+10,Operator screen is very slow,software
+11,Burning smell at the loading area,safety
+12,Out of labels for the sample boxes,supplies
+13,Please order more O-rings,supplies
+14,Slow pumpdown on the load lock,vacuum
+15,Pump on DEP-02 is making a grinding noise,vacuum
+16,Technician got a minor burn from the chamber lid,safety
+17,Temperature drift at the chuck on ETC-01,temperature
+18,Chiller water too warm on LIT-03,temperature
+19,Cannot log in to the tool computer,software
+20,Sparks seen behind the cabinet of ETC-02,safety
+21,Smoke detector beeping above LIT-03,safety
+22,Recipe will not load on ETC-01,software
+23,Water leak is reaching the electrical panel,safety
+24,Turbo pump vibration on ETC-02,vacuum
+25,Order a new gauge cable,supplies
+26,Cooling water flow is low,temperature
+27,Need a spare lamp for LIT-03,supplies
+28,Chamber pressure on ETC-01 drifts during the run,vacuum
+29,Smoke coming from the power supply on ETC-01,safety
+30,Overheat warning on the furnace,temperature
+31,Spare quartz ring needed next week,supplies
+32,Temperature reading stuck at 25 C,temperature
+33,Chemical leak on the floor by the wet bench,safety
+34,Login fails after the password change,software
+35,Software update removed our recipe list,software
+36,Vacuum gauge on ETC-01 reads zero,vacuum
+37,Vacuum pump tripped twice this morning,vacuum
+38,Wafer stage overheating during exposure,temperature
+39,Restock cleanroom gloves size M,supplies
+40,Fire extinguisher is missing near DEP-03,safety
+41,Please restock isopropanol bottles,supplies
+42,Software shows error code E42,software
+43,Pressure too high after pumpdown on DEP-03,vacuum
+44,Order two filters for the chiller,supplies
+45,Roughing pump oil looks dark,vacuum
+46,Base pressure not reached on DEP-02,vacuum
+47,Gas leak alarm near DEP-02,safety
+48,The screen goes black when we open a recipe,software
+49,Pressure reading jumps on DEP-02,vacuum
+50,Screen on LIT-03 is frozen,software

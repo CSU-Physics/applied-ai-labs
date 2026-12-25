@@ -1,0 +1,18 @@
+date,tool_id,downtime_hours,note
+2026-04-01,DEP-02,1.5,Pump noise
+2026-04-01, etc-01 ,2.0,Door sensor fault
+2026-04-02,LIT-03,0.5,Lamp warning
+2026-04-02,LIT-03,0.5,Lamp warning
+2026-04-03,INS-01,n/a,Stage drift
+2026-04-03,DEP-02,3.0,"Leak, chamber B"
+2026-04-06,etc-01,1.0,RF generator trip
+2026-04-06,ETC-01,1.0,RF generator trip
+2026-04-07,INS-01,,Calibration
+2026-04-07,DEP-02,-2,Entry error
+2026-04-08,LIT-03 ,4.5,Stage alignment
+2026-04-08,DEP-02,3.0,Leak check
+2026-04-09,ETC-01,0,Planned inspection
+2026-04-09,INS-01,1.5 , Camera fault
+2026-04-10,DEP-02,1.5,Pump noise
+2026-04-10,LIT-03,two,Lamp replaced
+2026-04-10,,2.0,Unlabelled entry
