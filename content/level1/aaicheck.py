@@ -1,10 +1,13 @@
-"""aaicheck: the automatic checks for the AI Foundations and Python Programming labs.
+"""aaicheck: the checks for the AI Foundations and Python Programming labs.
 
-Run check("2.1", globals(), KEY) in the last cell of a lab. Each check calls your functions
-with inputs you may not have tried. When enough checks pass, and you give the KEY from your
-Canvas lab check, a verification code is printed. Type that code into the Canvas lab check.
+Run check("2.1", globals(), KEY) in the last cell of a lab.
+
+1. Practice tests run first and tell you which function needs work.
+2. When they all pass and you give the KEY from your Canvas lab check, your functions are run
+   again on new inputs made from that KEY, and a verification code is printed.
+3. Type the code into the Canvas lab check. Canvas decides whether it is correct.
 """
-import contextlib, copy, csv, hashlib, io, os, sys, tempfile
+import contextlib, copy, csv, hashlib, io, os, random, sys, tempfile
 
 EXPECTED = {
  "2.1": [
@@ -454,6 +457,385 @@ LABS = {"2.1": _lab2_1, "2.2": _lab2_2, "2.3": _lab2_3, "2.4": _lab2_4, "3.1": _
         "project-function": _p_function, "project-testing": _p_testing, "project-safety": _p_safety}
 
 
+# ---------------------------------------------------------------- graded inputs
+# The graded run calls your functions with new inputs made from your KEY. This file does not
+# hold the correct results for them: only the Canvas lab check can tell whether they are right.
+
+def _rng(lab, key):
+    return random.Random(f"aai-{lab}-{int(key)}")
+
+
+def _g2_1(r, key):
+    lo = r.randint(300, 420)
+    hi = lo + r.randint(20, 80)
+    vals = [lo, hi, lo - 1, hi + 1] + [r.randint(lo - 60, hi + 60) for _ in range(8)]
+    rows = [(440, 6, False), (441, 6.1, False), (441, 6, False), (440, 7, False), (r.randint(10, 60), 1, True)]
+    rows += [(r.choice([r.randint(300, 440), r.randint(441, 600)]), r.choice([2, 5.9, 6, 6.1, 9]), r.random() < 0.2) for _ in range(10)]
+    lots = [0, 24, 25] + [r.randint(26, 2000) for _ in range(6)]
+
+    def stop(n):
+        out = []
+        for row in rows:
+            v = n["needs_stop"](*row)
+            out.append(None if v is None else bool(v))
+        return out
+
+    return [("flag_reading", lambda n: [n["flag_reading"](v, lo, hi) for v in vals]),
+            ("needs_stop", stop),
+            ("lot_split", lambda n: [list(n["lot_split"](w)) for w in lots])]
+
+
+def _g2_2(r, key):
+    a = [r.randint(300, 470) for _ in range(r.randint(9, 14))]
+    b = [r.randint(-40, -1) for _ in range(5)]
+    lo, hi = r.randint(350, 380), r.randint(400, 440)
+    limit = r.choice(a)
+    cool = [(r.randint(420, 600), r.randint(100, 400), r.randint(3, 17)) for _ in range(4)] + [(400, 400, 9), (350, 400, 5)]
+    return [("count_outside", lambda n: [n["count_outside"](list(a), lo, hi), n["count_outside"]([lo, hi], lo, hi), n["count_outside"]([], lo, hi)]),
+            ("average", lambda n: [_num(n["average"](list(a))), _num(n["average"](list(b))), n["average"]([])]),
+            ("highest", lambda n: [n["highest"](list(a)), n["highest"](list(b)), n["highest"]([])]),
+            ("positions_above", lambda n: [list(n["positions_above"](list(a), limit)), list(n["positions_above"]([], limit))]),
+            ("cooling_minutes", lambda n: [n["cooling_minutes"](*c) for c in cool])]
+
+
+_TOOLS = ["DEP", "ETC", "LIT", "INS", "CMP", "IMP"]
+
+
+def _tool(r):
+    return f"{r.choice(_TOOLS)}-{r.randint(10, 99)}"
+
+
+def _g2_3(r, key):
+    ids = []
+    while len(ids) < 4:
+        t = _tool(r)
+        if t not in ids:
+            ids.append(t)
+    frames = ["Urgent: valve on {}.", "noise from {}, again", "LEAK near ({})", "please check {}!", "{} is warm today",
+              "smoke above {};", "Is {}? Unclear", "urgently look at {}"]
+    notes = [r.choice(frames).format(r.choice([t, t.lower(), t.title()])) for t in [r.choice(ids) for _ in range(9)]]
+    notes += r.sample(["smoke in the hallway", "routine check", "a LEAK somewhere", "AB-12 and ABC-123 only", "nothing to report", "Urgent call the desk"], 3)
+    r.shuffle(notes)
+    return [("is_urgent", lambda n: [bool(n["is_urgent"](x)) for x in notes]),
+            ("find_tool_id", lambda n: [n["find_tool_id"](x) for x in notes]),
+            ("count_by_tool", lambda n: n["count_by_tool"](list(notes))),
+            ("urgent_tools", lambda n: list(n["urgent_tools"](list(notes))))]
+
+
+def _log_rows(r, size=10):
+    tools = r.sample(["AAA-01", "BBB-02", "CCC-03", "DDD-04"], 3)
+    rows = [["date", "tool_id", "downtime_hours", "note"]]
+    hours = [f"{r.randint(1, 95) / 10}" for _ in range(size)] + ["0", "oops", "", "-2", "-0.5"]
+    r.shuffle(hours)
+    for h in hours:
+        rows.append(["d", r.choice(tools), h, "n"])
+    return rows
+
+
+def _g2_4(r, key):
+    rows = _log_rows(r)
+    cases = []
+    for _ in range(4):
+        names = r.sample("abcdefgh", r.randint(1, 5))
+        values = r.sample(range(1, 99), len(names))
+        cases.append({a: v / 2 for a, v in zip(names, values)})
+
+    def load(n):
+        return n["load_log"](_csv_file(rows))
+
+    return [("load_log bad lines", lambda n: list(load(n)[1])),
+            ("load_log good rows", lambda n: [[x["tool_id"], x["downtime_hours"], type(x["downtime_hours"]).__name__] for x in load(n)[0]]),
+            ("hours_by_tool", lambda n: n["hours_by_tool"](load(n)[0])),
+            ("worst_tool", lambda n: [n["worst_tool"](dict(d)) for d in cases])]
+
+
+def _g3_1(r, key):
+    tools = r.sample(["AAA-01", "BBB-02", "CCC-03", "DDD-04"], 3)
+
+    def messy(t):
+        return r.choice([t, " " + t.lower() + " ", t.lower(), t + " "])
+
+    rows = []
+    for i in range(r.randint(9, 12)):
+        h = r.choice([f"{r.randint(1, 90) / 10}", f"{r.randint(1, 90) / 10}", "0", "soon", "", "-1.5"])
+        rows.append(_row(f"d{i}", messy(r.choice(tools)), h, r.choice(["x", " y ", "z"])))
+    first = _row("e1", tools[0], "2.5", "k")
+    rows += [first, _row("e1", " " + tools[0].lower(), "2.5", "k "), dict(first), _row("e2", "  ", "3.0", "k")]
+    r.shuffle(rows)
+    sample = _row(" d ", " " + tools[1].lower() + " ", " 4 ", " Note ")
+
+    def tidy(n):
+        row = dict(sample)
+        out = n["tidy"](row)
+        return [out, row == sample]
+
+    def saved(n):
+        old = os.getcwd()
+        os.chdir(tempfile.mkdtemp())
+        try:
+            n["save"](*n["clean"]([dict(x) for x in rows]))
+            with open("clean_log.csv", newline="") as f:
+                c = list(csv.DictReader(f))
+            with open("change_log.csv", newline="") as f:
+                g = list(csv.reader(f))
+            return [len(c), list(c[0]), g[0], len(g)]
+        finally:
+            os.chdir(old)
+
+    return [("tidy", tidy),
+            ("clean rows", lambda n: [[x["tool_id"], x["downtime_hours"], x["note"]] for x in n["clean"]([dict(y) for y in rows])[0]]),
+            ("change log", lambda n: sorted([list(e) for e in n["clean"]([dict(y) for y in rows])[1]])),
+            ("save", saved)]
+
+
+def _g3_2(r, key):
+    rows = _log_rows(r)
+    lists = [[r.randint(1, 40) / 2 for _ in range(size)] for size in (3, 4, 5, 6, 8)]
+    names = r.sample("abcdefgh", r.randint(3, 6))
+    totals = {a: v / 2 for a, v in zip(names, r.sample(range(1, 60), len(names)))}
+
+    def chart(n):
+        path = tempfile.mkstemp(suffix=".png")[1]
+        ax = n["make_chart"](dict(totals), path)
+        with open(path, "rb") as f:
+            png = f.read(4) == b"\x89PNG"
+        return [png, [float(p.get_height()) for p in ax.patches], len(ax.get_title().strip()) > 3, "hour" in ax.get_ylabel().lower()]
+
+    good = lambda n: n["load_good"](_csv_file(rows))
+    return [("load_good", lambda n: [[x["tool_id"], x["downtime_hours"]] for x in good(n)]),
+            ("total_by_tool", lambda n: n["total_by_tool"](good(n))),
+            ("mean_and_median", lambda n: [[_num(x) for x in n["mean_and_median"](list(v))] for v in lists]),
+            ("make_chart", chart)]
+
+
+_PHRASES = {"safety": ["smoke at the bench", "a small leak", "fire light is on", "spark from a plug", "a burn mark", "gas odor"],
+            "supplies": ["order more", "we are out of them", "please restock", "a spare part is needed"],
+            "software": ["the screen is dark", "cannot log in", "software hangs", "recipe file gone", "error code shown"],
+            "temperature": ["temperature drifts", "heat lamp stuck", "cooling is weak", "chiller rattles"],
+            "vacuum": ["vacuum drops", "pump squeals", "pressure creeps", "gauge needle sticks"],
+            "unsure": ["something feels strange", "please come and look", "the chair is broken", "can someone help", "the door is loose"]}
+_TAILS = ["near bay {}", "since {} o'clock", "on line {}", "for the {}th time", "in room {}"]
+
+
+def _sentence(r, *cats):
+    body = " and ".join(r.choice(_PHRASES[c]) for c in cats)
+    body = f"{body} {r.choice(_TAILS).format(r.randint(2, 40))}"
+    return r.choice([body, body.capitalize(), body.upper()])
+
+
+def _first(cats):
+    order = [c for c, _ in COURSE_RULES]
+    return min(cats, key=order.index) if cats else "unsure"
+
+
+def _requests(r, count):
+    """Made-up requests with a label each. A few labels are deliberately different from the rules."""
+    cats = [c for c, _ in COURSE_RULES] + ["unsure"]
+    out = []
+    for i in range(count):
+        if r.random() < 0.2:
+            picked = r.sample(cats[:-1], 2)
+        else:
+            picked = [r.choice(cats)]
+        label = r.choice(cats) if r.random() < 0.2 else _first([c for c in picked if c != "unsure"])
+        out.append(_row_req(str(100 + i), _sentence(r, *picked), label))
+    return out
+
+
+def _g4_1(r, key):
+    rows = _requests(r, 14)
+    words = r.sample(["red", "blue", "green", "gold", "gray", "pink"], 4)
+    other = [("alpha", words[:2]), ("beta", words[1:3])]
+    lights = [f"{r.choice([w, w.upper()])} light {r.randint(1, 99)}" for w in words]
+    return [("classify_rules", lambda n: [n["classify_rules"](x["request"], copy.deepcopy(COURSE_RULES)) for x in rows]),
+            ("classify_rules with other rules", lambda n: [n["classify_rules"](t, other) for t in lights]),
+            ("accuracy", lambda n: _num(n["accuracy"](copy.deepcopy(rows), copy.deepcopy(COURSE_RULES)))),
+            ("mistakes", lambda n: list(n["mistakes"](copy.deepcopy(rows), copy.deepcopy(COURSE_RULES))))]
+
+
+def _g4_2(r, key):
+    here = os.path.dirname(os.path.abspath(__file__))
+
+    def load(name):
+        with open(os.path.join(here, name), newline="") as f:
+            return list(csv.DictReader(f))
+
+    train, test = load("requests_train.csv"), load("requests_test.csv")
+    keep = sorted(r.sample(range(len(train)), r.randint(28, 44)))
+    part = [train[i] for i in keep]
+    texts = [x["request"] for x in r.sample(test, 15)] + [x["request"] for x in r.sample(train, 6)]
+    r.shuffle(texts)
+    labels = "abc"
+    truth = [r.choice(labels) for _ in range(12)]
+    rp = [r.choice(labels) for _ in range(12)]
+    mp = [r.choice(labels) for _ in range(12)]
+
+    def preds(n, rows):
+        return list(n["predict"](n["train_model"]([dict(x) for x in rows]), list(texts)))
+
+    return [("model trained on all rows", lambda n: preds(n, train)),
+            ("model trained on the rows given", lambda n: preds(n, part)),
+            ("accuracy", lambda n: [_num(n["accuracy"](list(rp), list(truth))), _num(n["accuracy"](list(mp), list(truth)))]),
+            ("compare", lambda n: n["compare"](list(rp), list(mp), list(truth)))]
+
+
+def _untidy(r):
+    cats = [c for c, _ in COURSE_RULES]
+    a, b = r.sample(cats, 2)
+    return r.choice([a, a.capitalize() + ".", "Category: " + a, "**" + a + "**", "I think this is a " + a + " request.",
+                     a.upper() + "!", "(" + a + ")", "a " + a + " problem", "It could be " + a + " or " + b + ".",
+                     a + "/" + b, "mechanical", "", "unsafe", "supply"])
+
+
+def _g5_1(r, key):
+    requests = [x["request"] for x in _requests(r, 6)]
+    answers = [_untidy(r) for _ in range(16)]
+    cats = [c for c, _ in COURSE_RULES]
+    rows = [_row_req(str(200 + i), f"Item {i} {_sentence(r, r.choice(cats))} ref {i}{i}", r.choice(cats)) for i in range(8)]
+    replies = [row["label"] if r.random() < 0.6 else _untidy(r) for row in rows]
+
+    def prompts(n):
+        out = []
+        for q in requests:
+            p = n["build_prompt"](q)
+            out.append([all(c in p.lower() for c in n["CATEGORIES"]), p.strip().splitlines()[-1].strip() == "Request: " + q])
+        return out
+
+    def fake(prompt):
+        for row, reply in zip(rows, replies):
+            if row["request"] in prompt:
+                return reply
+        return ""
+
+    def ev(n):
+        acc, wrong = n["evaluate"]([dict(x) for x in rows], fake)
+        return [_num(acc), [str(x) for x in wrong]]
+
+    return [("build_prompt", prompts),
+            ("parse_answer", lambda n: [n["parse_answer"](a) for a in answers]),
+            ("evaluate", ev)]
+
+
+def _phone(r):
+    return f"{r.randint(200, 989)}-555-{r.randint(1000, 9999)}"
+
+
+def _mail(r):
+    return f"{r.choice(['jo', 'sam', 'lee', 'ana', 'kim'])}{r.choice(['', '.park', '_w', '7'])}@{r.choice(['fab', 'lab', 'mail'])}.example.{r.choice(['com', 'org'])}"
+
+
+def _private(r):
+    frames = ["Send it to {m} today.", "Call {p}, then email me.", "Badge {e} opened the door!", "Ask {e} about {m}?",
+              "Room 12-34 and part 555-0142 stay as they are", "No private data here {n}.", "{e}; {p}) end",
+              "Write {m}. Or ring {p}.", "the employee list {n}", "Page {p}: {m} and {e},"]
+    return [f.format(m=_mail(r), p=_phone(r), e=f"EMP-{r.randint(1, 99999)}", n=r.randint(1, 99)) for f in r.sample(frames, 7)]
+
+
+def _g5_2(r, key):
+    texts = _private(r)
+    checks = r.sample(["My PASSWORD is x{}", "the API key {}", "a Token here {}", "passing by {}", "keyboard {}", "two tokens {}",
+                       "api-free text {}", "pass word {}"], 6)
+    checks = [c.format(r.randint(1, 999)) for c in checks]
+    mixed = [f"token {r.randint(1, 999)} for {_mail(r)}", f"mail {_mail(r)}", f"password: {r.randint(1, 999)}", f"plain text {r.randint(1, 999)}", f"call {_phone(r)}."]
+    r.shuffle(mixed)
+    return [("redact", lambda n: [n["redact"](t) for t in texts]),
+            ("contains_secret", lambda n: [bool(n["contains_secret"](t)) for t in checks]),
+            ("prepare_for_ai", lambda n: [n["prepare_for_ai"](t) for t in mixed])]
+
+
+def _g7(r, key):
+    parts = ["O-ring", "Gloves", "wipes", "lamp", "Filter", "swabs"]
+    ids = r.sample(range(10, 999), 16)
+    lines = []
+    for i, rid in enumerate(ids):
+        f = [f"REQ-{rid}", _tool(r), str(r.randint(1, 12)), r.choice(parts), r.choice(["high", "normal", "low", "HIGH", "Low"])]
+        if i in (3, 7):
+            f[2] = r.choice(["0", "two", "-1", ""])
+        if i == 5:
+            f[r.choice([1, 3])] = " "
+        if i == 9:
+            f[r.choice([0, 4])] = r.choice(["REQ10", "soon"])
+        if i == 12:
+            f = f[:4]
+        lines.append(r.choice([" | ", "|", " |  "]).join(f))
+    for _ in range(2):
+        lines.insert(r.randrange(len(lines)), r.choice(["", "   "]))
+    good = lambda n: n["load_requests"](list(lines))[0]
+    return [("parse_line", lambda n: [n["parse_line"](x) for x in lines if x.strip()]),
+            ("load_requests", lambda n: [list(n["load_requests"](list(lines))[1]), len(good(n))]),
+            ("total_by_part", lambda n: n["total_by_part"](good(n))),
+            ("work_queue", lambda n: list(n["work_queue"](good(n)))),
+            ("summary", lambda n: n["summary"](good(n)).strip())]
+
+
+_GUIDE = [("safety", ["smoke", "leak", "fire", "spark", "burn", "gas", "injury", "shock"]),
+          ("supplies", ["order", "out of", "restock", "spare"]),
+          ("software", ["screen", "log in", "login", "software", "recipe", "error", "password"]),
+          ("temperature", ["temperature", "heat", "cool", "chiller"]),
+          ("vacuum", ["vacuum", "pump", "pressure", "gauge"])]
+_MORE = {"safety": ["an injury report", "a shock from the rack"], "software": ["password expired"]}
+
+
+def _project_requests(r):
+    cats = [c for c, _ in _GUIDE] + ["unsure"]
+
+    def one(*picked):
+        body = " and ".join(r.choice(_PHRASES[c] + _MORE.get(c, [])) for c in picked)
+        return r.choice([body, body.capitalize()]) + " " + r.choice(_TAILS).format(r.randint(2, 40))
+
+    texts = [one(c) for c in cats] + [one(r.choice(cats)) for _ in range(10)]
+    texts += [one(*r.sample(cats[:-1], 2)) for _ in range(4)]
+    r.shuffle(texts)
+    return texts
+
+
+def _gp_function(r, key):
+    texts = _project_requests(r)
+    priv = [f"{t} {extra}" for t, extra in zip(_project_requests(r)[:4], [_phone(r), _mail(r), f"EMP-{r.randint(1, 99999)}", "today"])]
+
+    def proc(n):
+        return [[d["request"], d["category"], d["route"]] for d in n["process"](list(priv))]
+
+    return [("classify", lambda n: [n["classify"](t) for t in texts] + [n["classify"]("")]),
+            ("process", proc)]
+
+
+def _gp_testing(r, key):
+    pairs = [(f"case {i} {r.randint(1, 999)}", r.choice("xy")) for i in range(9)]
+    table = {t: r.choice("xy") for t, _ in pairs}
+
+    def ev(n):
+        acc, wrong = n["evaluate"](list(pairs), lambda t: table[t])
+        return [_num(acc), list(wrong)]
+
+    checks = _p_testing()
+    return [("evaluate", ev), ("MY_TESTS", checks[1][2]), ("your own tests", checks[2][2])]
+
+
+def _gp_safety(r, key):
+    texts = _project_requests(r)
+    priv = _private(r)
+    return [("route", lambda n: [n["route"](t) for t in texts]),
+            ("redact", lambda n: [d["request"] for d in n["process"](list(priv))])]
+
+
+GRADED = {"2.1": _g2_1, "2.2": _g2_2, "2.3": _g2_3, "2.4": _g2_4, "3.1": _g3_1, "3.2": _g3_2,
+          "4.1": _g4_1, "4.2": _g4_2, "5.1": _g5_1, "5.2": _g5_2, "7": _g7,
+          "project-function": _gp_function, "project-testing": _gp_testing, "project-safety": _gp_safety}
+
+
+def _graded(lab, ns, key):
+    """Run the graded inputs. Returns (values, problem)."""
+    values = []
+    for name, fn in GRADED[lab](_rng(lab, key), key):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                values.append(_canon(fn(ns)))
+        except BaseException as ex:
+            return None, f"{name}  ({type(ex).__name__}: {str(ex)[:160]})"
+    return values, ""
+
+
 # ---------------------------------------------------------------- running
 
 def _expected(lab, i, variant):
@@ -481,30 +863,33 @@ def _code(lab, key, values):
 
 
 def check(lab, ns, key=0):
-    """Check the functions of one lab. Give key to get the verification code."""
-    variant = key % 3 if isinstance(key, int) and key else _VARIANT[0]
+    """Run the practice tests of one lab. Give key to get your verification code."""
+    valid = isinstance(key, int) and 100 <= key <= 999
+    variant = key % 3 if valid else _VARIANT[0]
     if lab == "7":
         _VARIANT[0] = variant
     results = _run(lab, ns)
-    if "matplotlib.pyplot" in sys.modules:  # close the figures the checks drew
-        sys.modules["matplotlib.pyplot"].close("all")
-    passed, essential_ok, values = 0, True, []
+    passed = 0
+    print("Practice tests")
     for i, (name, essential, value, problem) in enumerate(results):
         ok = not problem and _sig(value) == _expected(lab, i, variant)
         passed += ok
         print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or not problem else f"  ({problem[:160]})"))
-        if essential:
-            essential_ok = essential_ok and ok
-            values.append(value)
-    total = len(results)
-    print(f"\n{passed} of {total} checks passed.")
-    if not (essential_ok and passed >= 0.8 * total):
-        print("Not passed yet. Fix the FAIL lines, run your cells again, then run this check again.")
-        return
-    if not (isinstance(key, int) and 100 <= key <= 999):
-        print("Passed. Now open the Canvas lab check, copy your KEY into the KEY line, and run this cell again.")
-        return
-    print(f"Passed.\n\nVerification code for KEY {key}:  {_code(lab, key, values)}")
+    print(f"\n{passed} of {len(results)} practice tests passed.")
+    if passed < len(results):
+        print("Not ready yet. Fix the FAIL lines, run your cells again, then run this check again.")
+    elif not valid:
+        print("Now open the Canvas lab check, copy your KEY into the KEY line, and run this cell again.")
+    else:
+        values, problem = _graded(lab, ns, key)
+        if problem:
+            print(f"\nYour code stopped on one of the inputs for your KEY: {problem}")
+        else:
+            print(f"\nVerification code for KEY {key}:  {_code(lab, key, values)}")
+            print("Type it into the Canvas check. Canvas tells you whether it is correct. If it is not, one of your")
+            print("functions is wrong for an input the practice tests do not use: test limits, empty input and untidy text.")
+    if "matplotlib.pyplot" in sys.modules:  # close the figures the checks drew
+        sys.modules["matplotlib.pyplot"].close("all")
 
 
 # ---------------------------------------------------------------- Lab 1 (Git)
